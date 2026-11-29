@@ -4,13 +4,15 @@
 # This file is covered by the GNU General Public License.
 # See the file COPYING for more details.
 
+import sys
+
+import addonHandler
+import api
 import globalPluginHandler
 import globalVars
-import api
+import scriptHandler
 import textInfos
 import ui
-import scriptHandler
-import addonHandler
 
 addonHandler.initTranslation()
 
@@ -68,6 +70,49 @@ def obtainUWPWindowText():
 	return uwpTextList
 
 
+def obtainLinuxWindowText(foreground):
+	from controlTypes import Role, State
+	from NVDAObjects import NVDAObjectTextInfo
+
+	if foreground is None or foreground == api.getDesktopObject():
+		return ""
+
+	lines = []
+	pending = [foreground]
+	while pending:
+		obj = pending.pop()
+		if obj.role == Role.PASSWORDEDIT or State.PROTECTED in obj.states:
+			continue
+		presentation = obj.presentationType
+		if obj is not foreground and presentation == obj.presType_unavailable:
+			continue
+
+		interceptor = obj.treeInterceptor
+		text = ""
+		if interceptor and interceptor.isReady and interceptor.rootNVDAObject == obj:
+			try:
+				text = interceptor.makeTextInfo(textInfos.POSITION_ALL).clipboardText
+			except (LookupError, NotImplementedError, RuntimeError):
+				pass
+		elif obj.TextInfo is not NVDAObjectTextInfo:
+			try:
+				text = obj.makeTextInfo(textInfos.POSITION_ALL).clipboardText
+			except (LookupError, NotImplementedError, RuntimeError):
+				pass
+		text = text.replace("\0", " ").rstrip()
+		if text.strip():
+			lines.append(text)
+			# A text range already covers the contents of this control or document.
+			continue
+
+		if obj is not foreground and presentation == obj.presType_content:
+			text = obj.basicText.strip()
+			if text:
+				lines.append(text)
+		pending.extend(reversed(obj.children))
+	return "\n".join(lines)
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	scriptCategory = SCRCAT_TEXTREVIEW
 
@@ -83,7 +128,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		text = None
 		obj = api.getFocusObject()
 		# Because it may take a while to iterate through elements, play abeep to alert users of this fact and the fact it's a UWP screen.
-		if obj.windowClassName.startswith(("Windows.UI.Core", "Windows.UI.Input.InputSite")):
+		if sys.platform == "linux":
+			text = obtainLinuxWindowText(api.getForegroundObject())
+		elif obj.windowClassName.startswith(("Windows.UI.Core", "Windows.UI.Input.InputSite")):
 			import tones
 
 			tones.beep(400, 300)
