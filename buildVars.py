@@ -23,10 +23,10 @@ addon_info = AddonInfo(
 	# Translators: Long description to be shown for this add-on on add-on information from add-on store
 	addon_description = _("""Provides a simple reviewable dialog of the text of the currently focused window."""),
 	# version
-	addon_version = "2026.07.29",
+	addon_version = "2026.12.26",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog = _("""Set compatibility with NVDA 2026.2."""),
+	addon_changelog = _("""Review the focused Windows Terminal pane with NVDA+Alt+W. Remove blank padding and terminal borders."""),
 	# Author(s)
 	addon_author = "Rui Fontes <rui.fontes@tiflotecnia.com>, Rui Batista <ruiandrebatista@gmail.com> and NVDA Addon Team",
 	# URL for the add-on documentation support
